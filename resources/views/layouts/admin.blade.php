@@ -384,7 +384,7 @@
                 <div class="sidebar-nav">
                     <ul class="nav flex-column">
                         <li class="nav-item">
-                            <a href="{{ route('admin.dashboard') }}" class="nav-link active" data-page="dashboard">
+                            <a href="{{ route('admin.dashboard') }}" class="nav-link" data-page="dashboard">
                                 <i class="bi bi-speedometer2"></i> <span class="link-text">Dashboard</span>
                             </a>
                         </li>
@@ -434,7 +434,18 @@
                         <span>{{ Auth::user()->name ?? 'Guest' }}</span>
                     </div>
                 </div>
-                
+                @if(session('success'))
+    <div class="bg-green-100 text-green-700 px-4 py-3 rounded mb-4">
+        {{ session('success') }}
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="bg-red-100 text-red-700 px-4 py-3 rounded mb-4">
+        {{ session('error') }}
+    </div>
+@endif
+
                 <!-- Content Area -->
                 @yield('content')
             </div>
@@ -454,23 +465,54 @@
             // Check if we're on mobile
             const isMobile = window.matchMedia('(max-width: 768px)').matches;
             
-            // Fungsi untuk mengatur highlight pada sidebar
-            function setActiveNavLink() {
+            // Fungsi untuk menentukan halaman aktif berdasarkan URL
+            function setActivePage() {
+                // Mendapatkan path URL saat ini
+                const currentPath = window.location.pathname;
+                
                 // Hapus kelas active dari semua link
                 navLinks.forEach(link => {
                     link.classList.remove('active');
                 });
                 
-                // Tambahkan kelas active ke link yang diklik
-                this.classList.add('active');
+                // Tentukan halaman aktif berdasarkan URL
+                let activePage = 'dashboard'; // Default ke dashboard
                 
-                // Simpan status aktif di localStorage
-                localStorage.setItem('activeNavItem', this.getAttribute('data-page'));
+                if (currentPath.includes('products')) {
+                    activePage = 'products';
+                } else if (currentPath.includes('orders')) {
+                    activePage = 'orders';
+                } else if (currentPath.includes('settings')) {
+                    activePage = 'settings';
+                }
+                
+                // Temukan dan aktifkan link yang sesuai
+                const activeLink = document.querySelector(`.nav-link[data-page="${activePage}"]`);
+                if (activeLink) {
+                    activeLink.classList.add('active');
+                    
+                    // Simpan status aktif di localStorage
+                    localStorage.setItem('activeNavItem', activePage);
+                }
             }
+            
+            // Panggil fungsi untuk mengatur halaman aktif
+            setActivePage();
             
             // Tambahkan event listener untuk setiap link di sidebar
             navLinks.forEach(link => {
-                link.addEventListener('click', setActiveNavLink);
+                link.addEventListener('click', function() {
+                    // Hapus kelas active dari semua link
+                    navLinks.forEach(link => {
+                        link.classList.remove('active');
+                    });
+                    
+                    // Tambahkan kelas active ke link yang diklik
+                    this.classList.add('active');
+                    
+                    // Simpan status aktif di localStorage
+                    localStorage.setItem('activeNavItem', this.getAttribute('data-page'));
+                });
             });
             
             // Toggle sidebar on desktop

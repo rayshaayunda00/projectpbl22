@@ -232,16 +232,7 @@
 
 
 
-    {{-- CTA --}}
-    <div class="cta-section my-5">
-        <h3 class="fw-bold mb-3">Mulai Berbelanja Sekarang</h3>
-        <p class="mb-4 mx-auto" style="max-width: 600px; opacity: 0.9;">
-            Temukan koleksi kerajinan tangan terbaik kami dan rasakan pengalaman berbelanja yang memuaskan dengan kualitas produk yang terjamin.
-        </p>
-        <a href="{{ route('register') }}" class="btn btn-light btn-lg px-5 py-3">
-            Daftar Sekarang <i class="fas fa-arrow-right ms-2"></i>
-        </a>
-    </div>
+    
 
 </div>
 @endsection

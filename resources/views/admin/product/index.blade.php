@@ -5,45 +5,47 @@
     <h3>Daftar Produk</h3>
     <a href="{{ route('admin.products.create') }}" class="btn btn-primary mb-3">+ Tambah Produk</a>
 
-    <!-- Statistik Produk -->
+       <!-- Statistik Produk -->
     <div class="row mb-4">
-        <div class="col-md-2">
-            <div class="card text-white text-center p-3" style="background-color: #800000;">
-                <h5>Semua</h5>
-                <h3>{{ $statistik['total'] }}</h3>
+        <!-- Card Total Produk dengan Dropdown -->
+        <div class="col-md-4">
+            <div class="card text-white p-3" style="background-color: #800000;">
+                <h5 class="mb-3">Total Produk</h5>
+                <div class="dropdown mb-3">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="kategoriDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        Pilih Kategori Total
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="kategoriDropdown">
+                        <li><a class="dropdown-item kategori-item" href="#" data-kategori="semua">Semua</a></li>
+                        <li><a class="dropdown-item kategori-item" href="#" data-kategori="anak">Anak-anak</a></li>
+                        <li><a class="dropdown-item kategori-item" href="#" data-kategori="remaja">Remaja</a></li>
+                        <li><a class="dropdown-item kategori-item" href="#" data-kategori="dewasa">Dewasa</a></li>
+                    </ul>
+                </div>
+                <h3 id="totalProduk">{{ $statistik['total'] }}</h3>
+                <p id="kategoriLabel" class="mb-0">Semua Produk</p>
             </div>
         </div>
-        <div class="col-md-2">
-            <div class="card text-white text-center p-3" style="background-color: #800000;">
-                <h5>Anak-anak</h5>
-                <h3>{{ $statistik['anak'] }}</h3>
-            </div>
-        </div>
-        <div class="col-md-2">
-            <div class="card text-white text-center p-3" style="background-color: #800000;">
-                <h5>Remaja</h5>
-                <h3>{{ $statistik['remaja'] }}</h3>
-            </div>
-        </div>
-        <div class="col-md-2">
-            <div class="card text-white text-center p-3" style="background-color: #800000;">
-                <h5>Dewasa</h5>
-                <h3>{{ $statistik['dewasa'] }}</h3>
-            </div>
-        </div>
-        <div class="col-md-2">
+        
+        <!-- Card Pre-Order -->
+        <div class="col-md-4">
             <div class="card bg-success text-white text-center p-3">
                 <h5>Pre-Order</h5>
                 <h3>{{ $statistik['preorder'] }}</h3>
+                <p class="mb-0">Jumlah Produk Pre-Order</p>
             </div>
         </div>
-        <div class="col-md-2">
+        
+        <!-- Card Ready Stock -->
+        <div class="col-md-4">
             <div class="card bg-info text-white text-center p-3">
-                <h5>Ready</h5>
+                <h5>Ready Stock</h5>
                 <h3>{{ $statistik['ready'] }}</h3>
+                <p class="mb-0">Jumlah Produk Ready</p>
             </div>
         </div>
     </div>
+
 
     <table class="table table-bordered">
         <thead class="table-light">
@@ -139,6 +141,50 @@
 </div>
 @endsection
 
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const kategoriItems = document.querySelectorAll('.kategori-item');
+    const totalProdukElement = document.getElementById('totalProduk');
+    const kategoriLabelElement = document.getElementById('kategoriLabel');
+    const dropdownToggle = document.getElementById('kategoriDropdown');
+    
+    // Data statistik dari PHP (dikonversi ke JavaScript)
+    const statistik = {
+        'semua': {{ $statistik['total'] }},
+        'anak': {{ $statistik['anak'] }},
+        'remaja': {{ $statistik['remaja'] }},
+        'dewasa': {{ $statistik['dewasa'] }}
+    };
+    
+    // Label untuk setiap kategori
+    const kategoriLabels = {
+        'semua': 'Semua Produk',
+        'anak': 'Produk Anak-anak',
+        'remaja': 'Produk Remaja',
+        'dewasa': 'Produk Dewasa'
+    };
+    
+    // Tambahkan event listener untuk setiap item dropdown
+    kategoriItems.forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const kategori = this.getAttribute('data-kategori');
+            const total = statistik[kategori];
+            const label = kategoriLabels[kategori];
+            
+            // Update tampilan
+            totalProdukElement.textContent = total;
+            kategoriLabelElement.textContent = label;
+            
+            // Update teks dropdown
+            dropdownToggle.textContent = this.textContent;
+        });
+    });
+});
+</script>
+
 <style>
     .card[style*="background-color: #800000"] {
         background-color: #800000 !important;
@@ -149,6 +195,17 @@
     }
     .btn-maroon:hover {
         background-color: #600000;
+        color: white;
+    }
+    .dropdown-menu {
+        background-color: #800000;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .dropdown-item {
+        color: white;
+    }
+    .dropdown-item:hover {
+        background-color: rgba(255, 255, 255, 0.1);
         color: white;
     }
 </style>

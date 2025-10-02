@@ -26,6 +26,9 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
+            // ✅ Flash message saat login sukses
+            session()->flash('success', 'Selamat datang, ' . Auth::user()->name . '!');
+
             if (Auth::user()->role === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
@@ -52,7 +55,7 @@ class AuthController extends Controller
             'password' => 'required|min:6|confirmed',
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
@@ -61,7 +64,11 @@ class AuthController extends Controller
             'role' => 'pengguna',
         ]);
 
-        return redirect()->route('login')->with('success', 'Akun berhasil dibuat, silakan login.');
+        // ✅ Setelah register langsung login dan kasih pesan
+        Auth::login($user);
+        session()->flash('success', 'Akun berhasil dibuat. Selamat datang, ' . $user->name . '!');
+
+        return redirect()->route('home');
     }
 
     public function logout(Request $request)
@@ -73,7 +80,7 @@ class AuthController extends Controller
         return redirect()->route('home');
     }
 
-       public function redirectToGoogle()
+    public function redirectToGoogle()
     {
         return Socialite::driver('google')->redirect();
     }
@@ -97,7 +104,10 @@ class AuthController extends Controller
             }
             
             Auth::login($user);
-            
+
+            // ✅ Flash message login Google
+            session()->flash('success', 'Selamat datang, ' . $user->name . '!');
+
             if ($user->role === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
@@ -106,6 +116,5 @@ class AuthController extends Controller
         } catch (Exception $e) {
             return redirect()->route('login')->with('error', 'Login dengan Google gagal.');
         }
-    
     }
 }

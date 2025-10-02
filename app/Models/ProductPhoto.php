@@ -15,9 +15,12 @@ class ProductPhoto extends Model
         'utama',
     ];
 
+    protected $casts = [
+        'utama' => 'boolean',
+    ];
+
     public function product()
     {
         return $this->belongsTo(Product::class);
     }
 }
-

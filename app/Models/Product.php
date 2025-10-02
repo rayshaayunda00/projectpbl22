@@ -34,6 +34,11 @@ public function sizes()
     return $this->hasMany(ProductSizes::class, 'product_id');
 }
 
+public function reviews()
+{
+    return $this->hasMany(ProductReview::class, 'product_id');
+}
+
 
     // ambil harga minimum
     public function minPrice()

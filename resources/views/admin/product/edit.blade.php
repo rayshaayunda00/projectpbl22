@@ -115,8 +115,8 @@
                         @if($produk->photos && count($produk->photos) > 0)
                             @foreach($produk->photos as $index => $photo)
                                 <div class="image-preview" data-photo-id="{{ $photo->id }}">
-                                    <img src="{{ asset('storage/' . $photo->path) }}" alt="Foto Produk {{ $index + 1 }}">
-                                    <div class="remove-image" onclick="removeExistingPhoto(this, {{ $photo->id }})">
+                                    <img src="{{ Storage::url($photo->path_gambar) }}" alt="Foto Produk {{ $index + 1 }}">
+                                    <div class="remove-image" onclick="confirmRemoveExistingPhoto({{ $photo->id }})">
                                         <i class="fas fa-times"></i>
                                     </div>
                                 </div>
@@ -167,8 +167,8 @@
                     <div id="existingSizeGuidePreview">
                         @if($produk->panduan_ukuran)
                             <div class="image-preview">
-                                <img src="{{ asset('storage/' . $produk->panduan_ukuran) }}" alt="Panduan Ukuran">
-                                <div class="remove-image" onclick="removeSizeGuide()">
+                                <img src="{{ Storage::url($produk->panduan_ukuran) }}" alt="Panduan Ukuran">
+                                <div class="remove-image" onclick="confirmRemoveSizeGuide()">
                                     <i class="fas fa-times"></i>
                                 </div>
                             </div>
@@ -298,6 +298,17 @@
     </div>
 </div>
 
+<!-- Konfirmasi Hapus Foto -->
+<div class="overlay" id="confirmationOverlay"></div>
+<div class="delete-confirmation" id="deleteConfirmation">
+    <h5>Konfirmasi Penghapusan</h5>
+    <p>Apakah Anda yakin ingin menghapus foto ini?</p>
+    <div class="d-flex gap-2 justify-content-end mt-3">
+        <button type="button" class="btn btn-secondary" onclick="cancelDelete()">Batal</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Hapus</button>
+    </div>
+</div>
+
 <style>
     .card {
         border-radius: 12px;
@@ -368,6 +379,7 @@
         box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         border: 1px solid #eaeaea;
         cursor: pointer;
+        transition: all 0.3s ease;
     }
     
     .image-preview img {
@@ -376,27 +388,36 @@
         object-fit: cover;
     }
     
+    /* PERUBAHAN: Ganti style remove-image dengan tanda silang */
     .remove-image {
         position: absolute;
         top: 5px;
         right: 5px;
         background: #ff4d4f;
-        border-radius: 50%;
-        width: 24px;
-        height: 24px;
+        width: 28px;
+        height: 28px;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         color: white;
-        font-size: 14px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        transition: all 0.3s;
+        font-size: 16px;
+        font-weight: bold;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        transition: all 0.3s ease;
+        z-index: 10;
+        border: 2px solid white;
+        border-radius: 4px;
     }
     
     .remove-image:hover {
-        background: #ff1c1f;
+        background: #d9363e;
         transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    
+    .remove-image:active {
+        transform: scale(0.95);
     }
     
     .size-item {
@@ -456,12 +477,39 @@
         background-color: #4361ee;
         border-color: #4361ee;
     }
+    
+    /* Style untuk pesan konfirmasi penghapusan */
+    .delete-confirmation {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        z-index: 1050;
+        display: none;
+        width: 300px;
+    }
+    
+    .overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1040;
+        display: none;
+    }
 </style>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         let sizeIndex = {{ $produk->sizes ? count($produk->sizes) : 1 }};
         let deletedPhotos = [];
+        let currentDeleteAction = null;
         
         // Fungsi untuk memformat input harga
         function formatRupiah(angka, prefix = '') {
@@ -656,23 +704,59 @@
             }
         }
         
+        // Fungsi untuk menampilkan konfirmasi penghapusan
+        window.showConfirmation = function(message, callback) {
+            document.getElementById('confirmationOverlay').style.display = 'block';
+            document.getElementById('deleteConfirmation').style.display = 'block';
+            document.getElementById('confirmDeleteBtn').onclick = callback;
+        }
+        
+        // Fungsi untuk membatalkan penghapusan
+        window.cancelDelete = function() {
+            document.getElementById('confirmationOverlay').style.display = 'none';
+            document.getElementById('deleteConfirmation').style.display = 'none';
+            currentDeleteAction = null;
+        }
+        
         // Fungsi untuk menghapus foto yang sudah ada
-        window.removeExistingPhoto = function(element, photoId) {
-            // Tambahkan ID foto ke array yang akan dihapus
-            deletedPhotos.push(photoId);
-            document.getElementById('deletedPhotos').value = JSON.stringify(deletedPhotos);
-            
-            // Hapus elemen preview
-            element.parentElement.remove();
+        window.confirmRemoveExistingPhoto = function(photoId) {
+            showConfirmation('Apakah Anda yakin ingin menghapus foto ini?', function() {
+                // Tambahkan ID foto ke daftar yang akan dihapus
+                if (!deletedPhotos.includes(photoId)) {
+                    deletedPhotos.push(photoId);
+                }
+                document.getElementById('deletedPhotos').value = deletedPhotos.join(',');
+                
+                // Hapus elemen preview
+                const photoElement = document.querySelector(`.image-preview[data-photo-id="${photoId}"]`);
+                if (photoElement) {
+                    photoElement.remove();
+                }
+                
+                // Sembunyikan konfirmasi
+                cancelDelete();
+                
+                // Periksa apakah masih ada foto yang tersisa
+                const remainingPhotos = document.querySelectorAll('#existingPhotosPreview .image-preview');
+                if (remainingPhotos.length === 0) {
+                    document.getElementById('existingPhotosPreview').innerHTML = '<p class="text-muted">Belum ada foto produk</p>';
+                }
+            });
         }
         
         // Fungsi untuk menghapus panduan ukuran
-        window.removeSizeGuide = function() {
-            // Set flag untuk menghapus panduan ukuran
-            document.getElementById('removeSizeGuide').value = '1';
-            
-            // Hapus elemen preview
-            document.getElementById('existingSizeGuidePreview').innerHTML = '<p class="text-muted">Panduan ukuran akan dihapus</p>';
+        window.confirmRemoveSizeGuide = function() {
+            showConfirmation('Apakah Anda yakin ingin menghapus panduan ukuran?', function() {
+                // Set flag untuk menghapus panduan ukuran
+                document.getElementById('removeSizeGuide').value = '1';
+                
+                // Hapus elemen preview
+                const sizeGuidePreview = document.getElementById('existingSizeGuidePreview');
+                sizeGuidePreview.innerHTML = '<p class="text-muted">Belum ada panduan ukuran</p>';
+                
+                // Sembunyikan konfirmasi
+                cancelDelete();
+            });
         }
         
         // Pastikan semua nilai tersimpan dengan benar sebelum submit

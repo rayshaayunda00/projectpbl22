@@ -5,6 +5,12 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\FrontProductController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\CustomOrderController;
+
 
 
 
@@ -31,6 +37,15 @@ Route::get('/tentang', function () {
     return view('tentang');
 })->name('tentang');
 
+Route::middleware('auth')->group(function () {
+    // Profil
+    Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');
+    Route::get('/profile/edit', [UserController::class, 'edit'])->name('user.profile.edit');
+    Route::post('/profile/update', [UserController::class, 'update'])->name('user.profile.update');
+
+    // Pesanan Saya
+    Route::get('/pesanan-saya', [OrderController::class, 'index'])->name('user.orders');
+});
 
 
 
@@ -53,5 +68,31 @@ Route::delete('/admin/product/{id}/remove-size-guide', [ProductController::class
 });
 
 
+// Tambah ke keranjang
+Route::post('/cart/{product}/add', [CartController::class, 'add'])
+    ->name('cart.add');
+
+Route::get('/cart', [CartController::class, 'index'])
+    ->name('cart.index');
+
+// Produk best seller
+Route::get('/best-seller', [FrontProductController::class, 'bestSeller'])
+    ->name('product.best_seller');
+
+
+
+
+    // Order
+Route::get('/order/{product}/beli', [OrderController::class, 'beli'])->name('order.beli');
+Route::post('/order/store', [OrderController::class, 'store'])->name('order.store');
+
+
+
+Route::get('/products', [FrontProductController::class, 'index'])->name('product.index');
+Route::get('/best-seller', [FrontProductController::class, 'bestSeller'])->name('product.best_seller');
+
+
+Route::get('/custom-order', [CustomOrderController::class, 'index'])->name('custom.order');
+Route::post('/custom-order', [CustomOrderController::class, 'store'])->name('custom.order.store');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');

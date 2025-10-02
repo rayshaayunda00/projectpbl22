@@ -35,8 +35,7 @@ public function create()
     return view('admin.product.create');
 }
 
-
-    public function store(Request $request)
+public function store(Request $request)
 {
     $request->validate([
         'nama_produk'=>'required|string|max:255',
@@ -46,6 +45,7 @@ public function create()
         'pre_order'=>'nullable|boolean',
         'harga'=>'nullable|string',
         'stok'=>'nullable|string',
+        'panduan_ukuran'=>'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048', // ⬅️ tambahkan validasi umum
         'photos.*'=>'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
         'sizes'=>'nullable|array',
         'sizes.*.nama_ukuran'=>'nullable|string',
@@ -55,10 +55,10 @@ public function create()
     ]);
 
     $data = $request->only(['nama_produk','kategori','bahan','deskripsi','pre_order']);
-   $data['harga'] = $request->harga ? preg_replace('/[^0-9]/', '', $request->harga) : null;
-$data['stok']  = $request->stok ? preg_replace('/[^0-9]/', '', $request->stok) : null;
+    $data['harga'] = $request->harga ? preg_replace('/[^0-9]/', '', $request->harga) : null;
+    $data['stok']  = $request->stok ? preg_replace('/[^0-9]/', '', $request->stok) : null;
 
-    // ⬇️ SIMPAN PRODUK UTAMA DULU
+    // simpan produk utama
     $product = Product::create($data);
 
     // simpan ukuran kalau ada
@@ -92,8 +92,20 @@ $data['stok']  = $request->stok ? preg_replace('/[^0-9]/', '', $request->stok) :
         }
     }
 
+    // simpan panduan ukuran umum
+    if ($request->hasFile('panduan_ukuran')) {
+        if ($product->panduan_ukuran) {
+            Storage::disk('public')->delete($product->panduan_ukuran);
+        }
+
+        $path = $request->file('panduan_ukuran')->store('size-guides', 'public');
+        $product->panduan_ukuran = $path;
+        $product->save();
+    }
+
     return redirect()->route('admin.products.manage')->with('success','Produk berhasil ditambahkan!');
 }
+
 
 public function show($id)
 {
@@ -108,66 +120,128 @@ public function show($id)
         return view('admin.product.edit', ['produk' => $product]);
     }
 
-   public function update(Request $request, Product $product)
+ 
+
+public function update(Request $request, $id)
 {
-    $request->validate([
-        'nama_produk'=>'required|string|max:255',
-        'kategori'=>'required|in:Anak-anak,Remaja,Dewasa',
-        'bahan'=>'required|string|max:255',
-        'deskripsi'=>'required|string',
-        'pre_order'=>'nullable|boolean',
-        'harga'=>'nullable|string',
-        'stok'=>'nullable|string',
-        'panduan_ukuran'=>'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-        'photos.*'=>'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-        'sizes'=>'nullable|array',
-        'sizes.*.nama_ukuran'=>'nullable|string',
-        'sizes.*.stok'=>'nullable|string',
-        'sizes.*.harga'=>'nullable|string',
+    // Validasi data
+    $validated = $request->validate([
+        'nama_produk' => 'required|string|max:255',
+        'kategori' => 'required|in:Anak-anak,Remaja,Dewasa',
+        'harga' => 'required|numeric|min:0',
+        'stok' => 'required|integer|min:0',
+        'bahan' => 'required|string|max:255',
+        'deskripsi' => 'required|string',
+        'pre_order' => 'nullable|boolean',
+        'photos.*' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        'panduan_ukuran' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        'deleted_photos' => 'nullable|string',
+        'remove_size_guide' => 'nullable|boolean'
     ]);
-
-    $data = $request->only(['nama_produk','kategori','bahan','deskripsi','pre_order']);
-    $data['harga'] = $request->filled('harga') ? str_replace('.', '', $request->harga) : null;
-    $data['stok']  = $request->filled('stok') ? str_replace('.', '', $request->stok) : null;
-
-    $data['pre_order'] = $request->has('pre_order') ? 1 : 0;
-
-    // update panduan ukuran jika ada
-    if($request->hasFile('panduan_ukuran')){
-        $data['panduan_ukuran'] = $request->file('panduan_ukuran')->store('panduan_ukuran','public');
-    }
-
-    $product->update($data);
-
-    // hapus ukuran lama & insert baru
-    $product->sizes()->delete();
-    // Bersihkan harga & stok ukuran sebelum simpan
-if ($request->sizes) {
-    foreach ($request->sizes as $size) {
-        ProductSizes::create([
-            'product_id'   => $product->id,
-            'nama_ukuran'  => $size['nama_ukuran'],
-            'stok'         => $size['stok'] ? preg_replace('/[^0-9]/', '', $size['stok']) : null,
-            'harga'        => $size['harga'] ? preg_replace('/[^0-9]/', '', $size['harga']) : null,
-            'panduan_ukuran' => $path ?? null,
-        ]);
-    }
-
-
-    }
-
-    // tambah foto baru
-    if($request->hasFile('photos')){
-        foreach($request->file('photos') as $photo){
-            ProductPhoto::create([
-                'product_id'=>$product->id,
-                'path_gambar'=>$photo->store('product_photos','public'),
-                'utama'=>0
-            ]);
+    
+    // Temukan produk
+    $produk = Product::findOrFail($id);
+    
+    // Handle penghapusan foto
+   // Handle penghapusan foto
+// Handle penghapusan foto
+if ($request->has('deleted_photos') && !empty($request->deleted_photos)) {
+    $deletedPhotos = explode(',', $request->deleted_photos);
+    
+    foreach ($deletedPhotos as $photoId) {
+        // Pastikan $photoId adalah nilai numerik
+        if (!is_numeric($photoId)) {
+            continue;
+        }
+        
+        $photo = ProductPhoto::find($photoId);
+        
+        if ($photo && !empty($photo->path_gambar)) {
+            // Hapus file dari storage
+            Storage::delete($photo->path_gambar);
+            // Hapus record dari database
+            $photo->delete();
         }
     }
 
-    return redirect()->route('admin.products.manage')->with('success','Produk berhasil diupdate!');
+}
+    
+    // Handle penghapusan panduan ukuran
+    if ($request->has('remove_size_guide') && $request->remove_size_guide == '1') {
+        // Hapus file panduan ukuran lama jika ada dan tidak null
+        if ($produk->panduan_ukuran) {
+            Storage::delete($produk->panduan_ukuran);
+        }
+        $produk->panduan_ukuran = null;
+    }
+    
+    // Handle upload foto baru
+    if ($request->hasFile('photos')) {
+        foreach ($request->file('photos') as $photo) {
+            $path = $photo->store('product-photos', 'public');
+            
+            // PENYESUAIAN: Menggunakan path_gambar bukan path
+            ProductPhoto::create([
+                'product_id' => $produk->id,
+                'path_gambar' => $path,
+                'utama' => 0 // Atau logika untuk menentukan foto utama
+            ]);
+        }
+    }
+    
+    // Handle upload panduan ukuran baru
+    if ($request->hasFile('panduan_ukuran')) {
+        // Hapus file panduan ukuran lama jika ada dan tidak null
+        if ($produk->panduan_ukuran) {
+            Storage::delete($produk->panduan_ukuran);
+            $produk->save(); // ⬅️ HARUS ADA
+        }
+        
+        $path = $request->file('panduan_ukuran')->store('size-guides', 'public');
+        $produk->panduan_ukuran = $path;
+    }
+    
+    // Update data produk
+    $produk->update([
+        'nama_produk' => $validated['nama_produk'],
+        'kategori' => $validated['kategori'],
+        'harga' => $validated['harga'],
+        'stok' => $validated['stok'],
+        'bahan' => $validated['bahan'],
+        'deskripsi' => $validated['deskripsi'],
+        'pre_order' => $request->has('pre_order') ? 1 : 0,
+        'panduan_ukuran' => $produk->panduan_ukuran
+    ]);
+    
+    // Handle variasi ukuran
+    if ($request->has('sizes')) {
+        foreach ($request->sizes as $sizeData) {
+            // Jika ada ID, update yang sudah ada
+            if (!empty($sizeData['id'])) {
+                $size = ProductSizes::find($sizeData['id']);
+                if ($size) {
+                    $size->update([
+                        'nama_ukuran' => $sizeData['nama_ukuran'],
+                        'stok' => $sizeData['stok'],
+                        'harga' => $sizeData['harga']
+                    ]);
+                }
+            } else {
+                // Jika tidak ada ID, buat baru
+                if (!empty($sizeData['nama_ukuran'])) {
+                    ProductSizes::create([
+                        'product_id' => $produk->id,
+                        'nama_ukuran' => $sizeData['nama_ukuran'],
+                        'stok' => $sizeData['stok'],
+                        'harga' => $sizeData['harga']
+                    ]);
+                }
+            }
+        }
+    }
+    
+    return redirect()->route('admin.product.index')
+        ->with('success', 'Produk berhasil diperbarui');
 }
 
 
@@ -241,7 +315,14 @@ public function deleteSizeGuide($id)
     return response()->json(['success' => true]);
 }
 
+public function bestSeller()
+{
+    $products = Product::with(['photos', 'sizes'])
+       ->where('is_best_seller', 1)
 
+        ->get();
 
+    return view('product.best_seller', compact('products'));
+}
 
 };

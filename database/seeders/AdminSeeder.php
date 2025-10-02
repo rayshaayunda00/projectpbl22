@@ -11,7 +11,7 @@ class AdminSeeder extends Seeder
     public function run()
     {
         User::create([
-            'name' => 'Developer Admin',
+            'name' => 'Poppy Admin',
             'email' => 'admin@craft.com',
             'phone' => '08123456789',
             'city' => 'Padang',
