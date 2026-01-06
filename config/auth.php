@@ -40,7 +40,15 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+            'customer' => [ // TAMBAHKAN INI
+        'driver' => 'session',
+        'provider' => 'customers',
     ],
+
+    ],
+
+    
 
     /*
     |--------------------------------------------------------------------------

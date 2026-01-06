@@ -4,7 +4,7 @@
 <div class="container">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="fw-bold" style="color: #4361ee;">Edit Produk</h2>
-        <a href="{{ route('admin.product.index') }}" class="btn btn-outline-secondary">
+        <a href="{{ route('admin.products.manage') }}" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-2"></i>Kembali
         </a>
     </div>
@@ -20,7 +20,7 @@
         </div>
     @endif
     
-    <form action="{{ route('admin.product.update', $produk->id) }}" method="POST" enctype="multipart/form-data" id="productForm">
+    <form action="{{ route('admin.products.update', $produk->id) }}" method="POST" enctype="multipart/form-data" id="productForm">
         @csrf
         @method('PUT')
         
@@ -91,10 +91,21 @@
                     @enderror
                 </div>
                 
+                <!-- Pre-Order Switch -->
                 <div class="d-flex align-items-center mb-3">
                     <div class="form-check form-switch me-2">
                         <input class="form-check-input" type="checkbox" name="pre_order" value="1" id="pre_order_toggle" {{ old('pre_order', $produk->pre_order) ? 'checked' : '' }}>
                         <label class="form-check-label" for="pre_order_toggle">Centang jika produk Pre-Order</label>
+                    </div>
+                </div>
+                
+                <!-- Best Seller Switch -->
+                <div class="d-flex align-items-center mb-3">
+                    <div class="form-check form-switch me-2">
+                        <input class="form-check-input" type="checkbox" name="is_best_seller" value="1" id="best_seller_toggle" {{ old('is_best_seller', $produk->is_best_seller) ? 'checked' : '' }}>
+                        <label class="form-check-label" for="best_seller_toggle" style="color: #d4af37; font-weight: 600;">
+                            <i class="fas fa-fire me-1"></i>Buat sebagai Best Seller (Opsional)
+                        </label>
                     </div>
                 </div>
             </div>
